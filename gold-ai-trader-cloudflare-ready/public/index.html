@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<title>Gold AI Trader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1a17">
+<style>
+:root{--bg:#f6f3ec;--panel:#fffdf8;--ink:#23201a;--mute:#6f6a5e;--line:#ddd6c4;--gold:#8a6410;--goldbg:#f1e3b8;--buy:#1c6b45;--sell:#a4372a;--warn:#8a5a00;--warnbg:#fbeccb;--bad:#8c2a20;--badbg:#f7d9d4;--chart:#ece6d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1a17;--panel:#262420;--ink:#efe9da;--mute:#a49d8b;--line:#3b372f;--gold:#e0b84f;--goldbg:#3a3118;--buy:#5cc48b;--sell:#ef8a7b;--warn:#f0c56a;--warnbg:#3a2f12;--bad:#f4a59b;--badbg:#44221d;--chart:#2f2c26}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1b1a17;--panel:#262420;--ink:#efe9da;--mute:#a49d8b;--line:#3b372f;--gold:#e0b84f;--goldbg:#3a3118;--buy:#5cc48b;--sell:#ef8a7b;--warn:#f0c56a;--warnbg:#3a2f12;--bad:#f4a59b;--badbg:#44221d;--chart:#2f2c26}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) 12px calc(30px + env(safe-area-inset-bottom,0))}
+.wrap{max-width:1200px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;flex-wrap:wrap}
+h1{font:700 1.25rem Georgia,serif;margin:0}
+h2{font:700 1rem Georgia,serif;margin:0 0 8px}
+.badges{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.b{padding:4px 10px;border-radius:999px;font-weight:700;font-size:.82rem;border:1px solid var(--line);background:var(--panel)}
+.b.LIVE{background:var(--buy);color:#fff;border-color:var(--buy)}
+.b.DELAYED,.b.DEMO{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.b.OFFLINE,.b.ERR{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+button{font:inherit;cursor:pointer}
+.tiny{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;min-height:36px;padding:0 10px}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:1.6fr 1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.price{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.price .bid{font:700 2rem ui-monospace,Menlo,Consolas,monospace}
+.mute{color:var(--mute);font-size:.85rem}
+.tfs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tfs button{min-height:40px;min-width:48px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px}
+.tfs button.on{border-color:var(--gold);color:var(--gold);font-weight:700}
+#chart{height:340px;width:100%}
+@media(min-width:900px){#chart{height:460px}}
+.act{font:700 2.2rem Georgia,serif;margin:0 0 6px}
+.act.BUY{color:var(--buy)}.act.SELL{color:var(--sell)}.act.WAIT{color:var(--mute)}
+.msg{border-radius:10px;padding:9px 12px;margin:8px 0;font-size:.9rem}
+.msg.bad{background:var(--badbg);color:var(--bad)}.msg.warn{background:var(--warnbg);color:var(--warn)}.msg.ok{background:var(--goldbg)}
+.risk{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}
+.risk span{display:block;font-size:.78rem;color:var(--mute)}.risk b{font-size:1.05rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row .k{font-size:.78rem;color:var(--mute)}.row .v{font:700 1.15rem ui-monospace,Menlo,Consolas,monospace}
+.cp{min-width:84px;min-height:44px;border-radius:10px;border:1px solid var(--gold);background:var(--goldbg);color:var(--ink);font-weight:600}
+.cp.done{background:var(--buy);color:#fff;border-color:var(--buy)}
+.cp:disabled{opacity:.4;cursor:not-allowed}
+.big{width:100%;margin-top:10px;min-height:48px;border:2px solid var(--gold);background:transparent;color:var(--ink);border-radius:10px;font-weight:700}
+ul{margin:6px 0;padding-left:20px;font-size:.88rem}
+table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{text-align:left;padding:5px 4px;border-top:1px solid var(--line)}
+.bull{color:var(--buy);font-weight:700}.bear{color:var(--sell);font-weight:700}
+#login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#login .panel{max-width:380px;width:100%}
+input{width:100%;min-height:46px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;margin:8px 0}
+.primary{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--gold);color:#1b1a17;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.show{opacity:1}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="login"><div class="panel"><h2>Gold AI Trader</h2><p class="mute">Ilagay ang access token mo. Nasa <b>.env</b> file sa folder ng server (GT_TOKEN=...).</p><input id="tok" type="password" placeholder="Access token" autocomplete="off"><button class="primary" id="tokgo" type="button">Pumasok</button><div class="msg bad" id="tokerr" style="display:none"></div></div></div>
+
+<div class="wrap">
+<header>
+  <h1>Gold AI Trader</h1>
+  <div class="badges"><span class="b OFFLINE" id="st">Kumokonekta…</span><span class="b" id="mode"></span><span class="b" id="sym"></span>
+  <button class="tiny" id="theme" type="button">Tema</button><button class="tiny" id="out" type="button">Logout</button></div>
+</header>
+
+<div class="grid">
+ <div>
+  <div class="panel" style="margin-bottom:12px">
+    <div class="price"><div><div class="mute">Bid</div><div class="bid" id="bid">–</div></div><div><div class="mute">Ask</div><b id="ask" style="font:700 1.2rem ui-monospace,monospace">–</b></div><div><div class="mute">Spread</div><b id="spr">–</b></div></div>
+    <div class="mute" id="upd" style="margin-top:6px"></div>
+    <div class="tfs" id="tfs"></div>
+    <div id="chart"></div>
+    <div class="mute" style="margin-top:6px">Oras ay broker server time. Ang mga linya sa chart (Entry, SL, TP) ay lumalabas lang kung may BUY/SELL signal. EMA 20, 50, 200.</div>
+  </div>
+  <div class="panel"><h2>Trend ayon sa EMA (saradong candle lang)</h2><table><thead><tr><th>TF</th><th>Bias</th><th>RSI</th><th>ATR</th></tr></thead><tbody id="trend"></tbody></table></div>
+ </div>
+ <div>
+  <div class="panel" id="sig"><div class="mute">Kumukuha ng signal…</div></div>
+  <div class="panel" style="margin-top:12px"><h2>Paano i-paste sa MT5</h2>
+   <ul><li>MT5 → symbol → New Order. Piliin ang Market o Pending.</li><li>Dito: Copy Volume, ipaste sa MT5. Ulitin sa SL at TP.</li><li>Suriin ang bawat field. Ikaw ang pipindot ng Buy/Sell.</li></ul>
+   <div class="mute">Hindi nag-e-execute ng trade ang app. Hindi payo sa pamumuhunan; walang garantiyang kikita. Demo muna.</div></div>
+ </div>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},TFL=["M1","M5","M15","M30","H1","H4","D1"];
+var tf="M15",candles=[],digits=2,chart,cs,e20,e50,e200,lines=[],sigNow=null,firstSeen={},cur=null;
+function tok(){try{return localStorage.getItem("gt_token")||""}catch(e){return""}}
+function showLogin(m){$("login").style.display="flex";var e=$("tokerr");e.style.display=m?"block":"none";e.textContent=m||""}
+$("tokgo").onclick=function(){try{localStorage.setItem("gt_token",$("tok").value.trim())}catch(e){}$("login").style.display="none";start()};
+$("out").onclick=function(){try{localStorage.removeItem("gt_token")}catch(e){}showLogin()};
+$("theme").onclick=function(){var r=document.documentElement,d=getComputedStyle(r).getPropertyValue("--bg").trim()==="#1b1a17";r.dataset.theme=d?"light":"dark";if(chart)style()};
+function api(p){return fetch(p,{headers:{"X-Token":tok()}}).then(function(r){if(r.status===401){showLogin("Mali ang token.");throw new Error("401")}if(r.status===429){throw new Error("Masyadong maraming maling subok. Maghintay ng 1 minuto.")}return r.json().then(function(j){if(!r.ok)throw new Error(j.detail||r.status);return j})})}
+function toast(t){var e=$("toast");e.textContent=t;e.className="show";clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=""},1500)}
+function copy(text,btn){function ok(){toast("Na-copy: "+text.split("\n")[0].slice(0,30));if(btn){var o=btn.textContent;btn.classList.add("done");btn.textContent="Na-copy";setTimeout(function(){btn.classList.remove("done");btn.textContent=o},1200)}}
+ function fb(){var t=document.createElement("textarea");t.value=text;t.setAttribute("readonly","");t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();t.setSelectionRange(0,99999);var g=false;try{g=document.execCommand("copy")}catch(e){}document.body.removeChild(t);g?ok():toast("Hindi na-copy. I-copy nang mano-mano.")}
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(ok,fb);else fb()}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+
+/* ---------- chart ---------- */
+function style(){chart.applyOptions({layout:{background:{type:"solid",color:css("--panel")},textColor:css("--ink")},grid:{vertLines:{color:css("--chart")},horzLines:{color:css("--chart")}}});cs.applyOptions({upColor:css("--buy"),downColor:css("--sell"),borderUpColor:css("--buy"),borderDownColor:css("--sell"),wickUpColor:css("--buy"),wickDownColor:css("--sell")})}
+function initChart(){chart=LightweightCharts.createChart($("chart"),{autoSize:true,timeScale:{timeVisible:true,secondsVisible:false},rightPriceScale:{borderColor:css("--line")}});
+ cs=chart.addCandlestickSeries();e20=chart.addLineSeries({color:"#e0b84f",lineWidth:1,priceLineVisible:false,lastValueVisible:false});e50=chart.addLineSeries({color:"#5aa9e6",lineWidth:1,priceLineVisible:false,lastValueVisible:false});e200=chart.addLineSeries({color:"#b07cc6",lineWidth:2,priceLineVisible:false,lastValueVisible:false});style()}
+function emaSeries(n){var k=2/(n+1),o=[],e=null,s=0;for(var i=0;i<candles.length;i++){var c=candles[i].c;if(i<n-1){s+=c;continue}if(i===n-1){s+=c;e=s/n}else e=c*k+e*(1-k);o.push({time:candles[i].t,value:e})}return o}
+function draw(fit){cs.setData(candles.map(function(c){return{time:c.t,open:c.o,high:c.h,low:c.l,close:c.c}}));e20.setData(emaSeries(20));e50.setData(emaSeries(50));e200.setData(emaSeries(200));if(fit)chart.timeScale().fitContent()}
+function loadChart(){api("/api/candles?tf="+tf+"&count=500").then(function(j){candles=j.candles;draw(true)}).catch(err)}
+function refreshChart(){if(!candles.length)return;api("/api/candles?tf="+tf+"&count=3").then(function(j){j.candles.forEach(function(n){var l=candles[candles.length-1];if(n.t===l.t)candles[candles.length-1]=n;else if(n.t>l.t)candles.push(n)});draw(false)}).catch(function(){})}
+function setLines(s){lines.forEach(function(l){cs.removePriceLine(l)});lines=[];if(!s||s.action==="WAIT")return;
+ [["Entry",s.entry,css("--gold")],["SL",s.stop_loss,css("--sell")],["TP1",s.take_profit_1,css("--buy")],["TP2",s.take_profit_2,css("--buy")]].forEach(function(x){lines.push(cs.createPriceLine({price:x[1],color:x[2],lineWidth:1,lineStyle:2,axisLabelVisible:true,title:x[0]}))})}
+
+/* ---------- market ---------- */
+function err(e){if(String(e.message)==="401")return;var s=$("st");s.className="b ERR";s.textContent="WALANG KONEKSYON";}
+function market(){api("/api/market").then(function(m){var s=$("st");s.className="b "+(m.status==="LIVE"?"LIVE":m.status==="DELAYED"?"DELAYED":"OFFLINE");s.textContent=m.status;$("sym").textContent=m.symbol;
+ if(m.bid!==undefined){$("bid").textContent=m.bid.toFixed(digits);$("ask").textContent=m.ask.toFixed(digits);$("spr").textContent=m.spread.toFixed(digits)}
+ $("upd").textContent="Huling check: "+new Date().toLocaleTimeString()+(m.status!=="LIVE"?" · HINDI LIVE ang data. Naka-disable ang bagong signal.":"")}).catch(err)}
+function trend(){var tb=$("trend");Promise.all(["H4","H1","M15"].map(function(t){return api("/api/indicators?tf="+t).then(function(j){return[t,j]}).catch(function(){return[t,null]})})).then(function(rs){tb.innerHTML="";rs.forEach(function(r){var j=r[1],tr=document.createElement("tr");
+ tr.innerHTML=j?"<td>"+r[0]+"</td><td class='"+(j.ema_bias==="BULLISH"?"bull":j.ema_bias==="BEARISH"?"bear":"")+"'>"+j.ema_bias+"</td><td>"+j.rsi14.toFixed(0)+"</td><td>"+j.atr14.toFixed(2)+"</td>":"<td>"+r[0]+"</td><td colspan=3>walang data</td>";tb.appendChild(tr)})})}
+
+/* ---------- signal ---------- */
+function esc(t){var d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function signal(){api("/api/signal").then(function(s){sigNow=s;if(s.digits!==undefined)digits=s.digits;if(s.mode)$("mode").textContent=s.mode;
+ if(s.signal_id&&!firstSeen[s.signal_id])firstSeen[s.signal_id]=Date.now();render(s);setLines(s)}).catch(function(e){if(String(e.message)!=="401")$("sig").innerHTML="<div class='msg bad'>"+esc(e.message)+"</div>"})}
+function alive(){if(!sigNow||sigNow.action==="WAIT")return false;var f=firstSeen[sigNow.signal_id]||Date.now();return Date.now()<f+sigNow.valid_minutes*60000&&sigNow.status==="LIVE"}
+function render(s){var el=$("sig"),d=digits,h="";
+ if(s.action==="WAIT"){h="<div class='act WAIT'>WAIT</div><div class='mute'>Hindi ito kabiguan. Madalas ang tamang aksyon ay maghintay.</div>";(s.reasons||[]).forEach(function(r){h+="<div class='msg warn'>"+esc(r)+"</div>"});el.innerHTML=h;return}
+ h="<div class='act "+s.action+"'>"+s.action+" "+esc(s.symbol)+"</div>";
+ h+="<div class='risk'><div><span>Panganib (risk)</span><b>"+s.risk_amount.toFixed(2)+" ("+s.risk_pct+"%)</b></div><div><span>R:R sa TP1</span><b>1:"+s.rr_tp1+"</b></div><div><span>Lot</span><b>"+s.volume+"</b></div><div><span>Setup score*</span><b>"+s.setup_score+"/100</b></div></div>";
+ h+="<div class='msg ok'>Basahin muna ang risk bago mag-copy. Entry ay presyo ngayon; kung gumalaw na, hintayin ang bagong kalkulasyon.</div>";
+ var rows=[["Volume (lot)",String(s.volume)],["Entry (Market)",s.entry.toFixed(d)],["Stop Loss",s.stop_loss.toFixed(d)],["Take Profit 1",s.take_profit_1.toFixed(d)],["Take Profit 2",s.take_profit_2.toFixed(d)]];
+ rows.forEach(function(r,i){h+="<div class='row'><div><div class='k'>"+r[0]+"</div><div class='v'>"+r[1]+"</div></div><button class='cp' data-c='"+r[1]+"' type='button'>Copy</button></div>"});
+ h+="<button class='big cp' id='all' type='button'>Copy buong signal</button><div class='mute' id='cd' style='margin-top:6px'></div>";
+ h+="<h2 style='margin-top:12px'>Bakit</h2><ul>"+s.score_reasons.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul><div class='mute'>*"+esc(s.score_note)+"</div>";
+ h+="<h2 style='margin-top:12px'>Kailan hindi na valid</h2><ul>"+s.invalidated_if.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul><div class='msg warn'>"+esc(s.limits)+"</div>";
+ el.innerHTML=h;
+ el.querySelectorAll(".cp[data-c]").forEach(function(b){b.onclick=function(){if(!alive()){toast("Expired o hindi LIVE. Hindi na-copy.");return}copy(b.dataset.c,b)}});
+ $("all").onclick=function(){if(!alive()){toast("Expired o hindi LIVE.");return}copy(full(s),$("all"))};tick()}
+function pad(n){return n<10?"0"+n:n}
+function full(s){var d=digits,f=firstSeen[s.signal_id]||Date.now(),t=new Date(f),x=new Date(f+s.valid_minutes*60000);
+ return["ACTION: "+s.action,"ORDER TYPE: MARKET","SYMBOL: "+s.symbol,"VOLUME: "+s.volume,"ENTRY: "+s.entry.toFixed(d),"STOP_LOSS: "+s.stop_loss.toFixed(d),"TAKE_PROFIT_1: "+s.take_profit_1.toFixed(d),"TAKE_PROFIT_2: "+s.take_profit_2.toFixed(d),"RISK: "+s.risk_amount.toFixed(2)+" ("+s.risk_pct+"%)","RR_TP1: 1:"+s.rr_tp1,"SETUP_SCORE: "+s.setup_score+"/100 (heuristic)","SIGNAL_ID: "+s.signal_id,"SEEN: "+pad(t.getHours())+":"+pad(t.getMinutes()),"VALID UNTIL: "+pad(x.getHours())+":"+pad(x.getMinutes()),"I-verify ang bawat field sa MT5 bago kumpirmahin."].join("\n")}
+function tick(){var cd=$("cd");if(!cd||!sigNow||sigNow.action==="WAIT")return;var left=(firstSeen[sigNow.signal_id]||Date.now())+sigNow.valid_minutes*60000-Date.now(),ok=alive();
+ cd.textContent=left<=0?"Expired na. Hintayin ang bagong signal.":"Valid pa ng "+Math.floor(left/60000)+":"+pad(Math.floor(left%60000/1000));
+ document.querySelectorAll("#sig .cp").forEach(function(b){b.disabled=!ok})}
+setInterval(tick,1000);
+
+/* ---------- start ---------- */
+var started=false,timers=[];
+function start(){if(!tok()){showLogin();return}
+ if(!chart){var t=$("tfs");TFL.forEach(function(x){var b=document.createElement("button");b.textContent=x;b.type="button";if(x===tf)b.className="on";b.onclick=function(){tf=x;[].forEach.call(t.children,function(c){c.className=c.textContent===x?"on":""});loadChart()};t.appendChild(b)});initChart()}
+ timers.forEach(clearInterval);timers=[];loadChart();market();trend();signal();
+ timers=[setInterval(market,3000),setInterval(refreshChart,5000),setInterval(signal,20000),setInterval(trend,60000)]}
+start();
+})();
+</script>
+</body>
+</html>
